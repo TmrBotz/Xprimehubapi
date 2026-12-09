@@ -4,7 +4,7 @@ import time
 import random
 from curl_cffi import requests
 
-API_KEY = os.environ.get("146beb6f36f6f625715fdd89622fe727")
+API_KEY = "146beb6f36f6f625715fdd89622fe727"
 CACHE_TTL = 600  # 10 minute
 _cache = {}  # url -> (time, final_url)
 
@@ -18,11 +18,6 @@ def _scraperapi(url: str, render: bool = False):
 
 
 def fetch_html(url: str) -> str:
-    # Key nahi hai to purana curl_cffi
-    if not API_KEY:
-        s = requests.Session(impersonate="chrome120")
-        return s.get(url, timeout=30).text
-
     # Pehle bina render (kam credits), na mile to render=true se retry
     html = ""
     for render in (False, True):
@@ -71,15 +66,5 @@ def get_final(url: str):
 
 
 def debug_page(url: str):
-    if API_KEY:
-        status, html = _scraperapi(url)
-        return {"via": "scraperapi", "status": status, "length": len(html), "html_start": html[:500]}
-    s = requests.Session(impersonate="chrome120")
-    r = s.get(url, timeout=30)
-    return {
-        "via": "curl_cffi",
-        "final_page_url": str(r.url),
-        "status": r.status_code,
-        "length": len(r.text),
-        "html_start": r.text[:500],
-    }
+    status, html = _scraperapi(url)
+    return {"via": "scraperapi", "status": status, "length": len(html), "html_start": html[:500]}
