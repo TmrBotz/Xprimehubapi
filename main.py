@@ -138,6 +138,48 @@ def bollydrive(url: str = Query(...)):
         return JSONResponse({"error": str(e)}, 500)
 
 
+@app.get("/bollydrive_debug")
+def bollydrive_debug(url: str = Query(...)):
+    try:
+        m = re.search(r"/file/(\d+)", url)
+        if not m:
+            return JSONResponse({"error": "invalid url"}, 400)
+        fid = m.group(1)
+        p = urlparse(url)
+        base = f"{p.scheme}://{p.netloc}"
+
+        s = requests.Session(impersonate="chrome120")
+        hdr = {
+            "X-Requested-With": "XMLHttpRequest",
+            "Accept": "application/json",
+            "Referer": url,
+        }
+
+        def raw(params):
+            try:
+                r = s.get(base + "/ajax.php", params=params, headers=hdr, timeout=30)
+                return {"http": r.status_code, "body": r.text[:500]}
+            except Exception as e:
+                return {"exception": str(e)}
+
+        out = {}
+
+        try:
+            pg = s.get(url, timeout=30)
+            out["page"] = {"http": pg.status_code, "len": len(pg.text), "has_down_id": "down-id" in pg.text}
+        except Exception as e:
+            out["page"] = {"exception": str(e)}
+
+        out["r2_request"] = raw({"ajax": "r2_direct", "op": "request", "id": fid, "source": "download"})
+        time.sleep(4)
+        out["r2_status"] = raw({"ajax": "r2_direct", "op": "status", "id": fid})
+        out["10g_ensure"] = raw({"ajax": "photos_dl", "op": "ensure", "id": fid})
+
+        return out
+    except Exception as e:
+        return JSONResponse({"error": str(e)}, 500)
+
+
 if __name__ == "__main__":
     import uvicorn
     uvicorn.run(app, host="0.0.0.0", port=int(os.environ.get("PORT", 8000)))
