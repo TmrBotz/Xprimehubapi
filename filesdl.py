@@ -34,3 +34,14 @@ def get_final(url: str):
         return direct
 
     return None
+
+
+def debug_page(url: str):
+    s = requests.Session(impersonate="chrome120")
+    r = s.get(url, timeout=30)
+    return {
+        "final_page_url": str(r.url),
+        "status": r.status_code,
+        "length": len(r.text),
+        "html_start": r.text[:500],
+    }
